@@ -15,6 +15,8 @@ divergence.
 
 `claim-operations.md` documents claim provenance compatibility, liability and recipient preview views, and paused-departure behavior.
 
+`SOROBAN_ROUTER_ENTRYPOINTS.md` publishes copyable read-only Stellar Testnet `stellar contract invoke` examples for router route checks, fee quotes and recovery inspection, with exact typed arguments checked against the generated contract specification.
+
 `EMERGENCY_GOVERNANCE_HANDOFF.md` is a status template for emergency governance handoffs: public configuration, active pauses, pending actions, and how to read fallback state without implying that new authority has already taken effect.
 
 `HOSTILE_FIXTURES.md` documents the test-only hostile Soroban token and rail-receiver fixtures, what each mode does at the router's real boundaries, and the rollback invariants the suite asserts.

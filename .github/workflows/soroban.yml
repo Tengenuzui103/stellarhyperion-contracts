@@ -179,6 +179,14 @@ jobs:
         working-directory: .
         run: script/stellar/build.sh
 
+      - name: Check router entrypoint examples against generated contract spec
+        id: router_entrypoints
+        working-directory: .
+        run: |
+          node script/stellar/check-router-entrypoints.mjs \
+            --doc docs/SOROBAN_ROUTER_ENTRYPOINTS.md \
+            --wasm soroban/target/wasm32v1-none/release/hyperion_router.wasm
+
       - name: Measure actual WASM replay upkeep resources and TTL
         id: soroban_wasm_tests
         env:
