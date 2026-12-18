@@ -15,6 +15,7 @@ unknown value. Source: `soroban/crates/hyperion-router/src/storage.rs` and `type
 | Failure reason             | failure sidecar               | Absent reads as reason `0` (no retained failure)                  |
 | Schema version             | instance `SchemaVersion`      | Missing on an initialized router reads as `LEGACY_SCHEMA_VERSION` (1); current is 3 |
 | Liability tracking marker  | instance liability marker     | Missing means `claim_liability(token).known = false`              |
+| Build compatibility        | derived from instance state   | `get_build_compatibility()` reports `build_version`, stored `schema_version` and a `compatible` boolean |
 
 ## Reads that still establish recovery facts
 
@@ -25,6 +26,11 @@ unknown value. Source: `soroban/crates/hyperion-router/src/storage.rs` and `type
   `claim_count` was never created.
 - `get_migration_status()` reports `current_version`, `target_version` and migrated totals, so an
   operator can tell whether a router still reads legacy records.
+- `get_build_compatibility()` returns one read-only response for local reconciliation:
+  `build_version` identifies this router build and `compatible` is `true` only for a current
+  schema with no pending migration and with liability tracking present. Historical schemas,
+  future schemas, pending migrations, missing liability markers and uninitialized routers report
+  `compatible = false`. The view changes no storage, TTL or events.
 - A legacy claim stays readable and settleable. Settlement always pays the saved `recipient` and
   `amount`; restoration or migration never redirects it.
 

@@ -400,12 +400,15 @@ pub fn touch_replay(env: &Env, route: RouteKind, message_id: &BytesN<32>) -> boo
     }
 }
 
+#[inline(never)]
+pub fn migration_pending(env: &Env) -> bool {
+    migration_state(env)
+        .map(|s| s.migration_pending)
+        .unwrap_or(false)
+}
+
 pub fn assert_liability_migration_not_running(env: &Env) -> Result<(), HyperionError> {
-    if !liability_tracking(env)
-        && migration_state(env)
-            .map(|s| s.migration_pending)
-            .unwrap_or(false)
-    {
+    if !liability_tracking(env) && migration_pending(env) {
         return Err(HyperionError::TimelockNotReady);
     }
     Ok(())

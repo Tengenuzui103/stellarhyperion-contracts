@@ -15,6 +15,9 @@ pub const LEGACY_SCHEMA_VERSION: u32 = 1;
 // Current Soroban storage schema version for `HyperionRouter`.
 pub const CURRENT_SCHEMA_VERSION: u32 = 3;
 
+// Version of the router's additive compatibility report. Bump when its meaning changes.
+pub const ROUTER_BUILD_VERSION: u32 = 1;
+
 // Everything the router needs to know about itself.
 // Everything the router needs to know about itself.
 //
@@ -400,6 +403,15 @@ pub enum ActionAuditStatus {
     Queued = 0,
     Executed = 1,
     Cancelled = 2,
+}
+
+// One read-only response combining router build identity and storage compatibility.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BuildCompatibility {
+    pub build_version: u32,
+    pub schema_version: u32,
+    pub compatible: bool,
 }
 
 // Progress and schema version status for bounded router storage migrations (#46).

@@ -11,6 +11,7 @@ mod admin;
 mod benchmarks;
 mod capabilities;
 mod codec_parity;
+mod compatibility;
 mod discovery;
 mod event_codec_parity;
 mod event_fixtures;
@@ -56,6 +57,6 @@ impl ProviderFaultFixture {
     }
 }
 
+mod claim_similar_asset;
 mod outbound_policy_regression;
 mod timelock_cancel_view;
-mod claim_similar_asset;

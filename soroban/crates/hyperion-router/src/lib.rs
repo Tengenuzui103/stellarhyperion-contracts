@@ -32,12 +32,13 @@ pub use adapter::{
 pub use storage::DataKey;
 pub use timelock::{GRACE_PERIOD, MAX_TIMELOCK_DELAY, MIN_TIMELOCK_DELAY};
 pub use types::{
-    ActionAuditStatus, AdminAction, BatchOutboundItem, CancelReason, ClaimHistory, ClaimLiability,
-    ClaimProvenance, ClaimSettlementResult, Config, DebitBreakdown, Destination, InboundRecord,
-    MigrationStatus, Origin, OutboundPreconditions, OutboundRequest, PendingClaim, QueuedAction,
-    Recipient, RecipientEligibility, RouteConfig, RouteQuote, RouteQuoteV2, SourceDebit,
-    TokenConfig, TransferRecord, CURRENT_SCHEMA_VERSION, LEGACY_SCHEMA_VERSION,
-    MAX_MAINTENANCE_BATCH, MAX_QUEUED_ACTION_CHAIN_LEN, MAX_REASON_LEN,
+    ActionAuditStatus, AdminAction, BatchOutboundItem, BuildCompatibility, CancelReason,
+    ClaimHistory, ClaimLiability, ClaimProvenance, ClaimSettlementResult, Config, DebitBreakdown,
+    Destination, InboundRecord, MigrationStatus, Origin, OutboundPreconditions, OutboundRequest,
+    PendingClaim, QueuedAction, Recipient, RecipientEligibility, RouteConfig, RouteQuote,
+    RouteQuoteV2, SourceDebit, TokenConfig, TransferRecord, CURRENT_SCHEMA_VERSION,
+    LEGACY_SCHEMA_VERSION, MAX_MAINTENANCE_BATCH, MAX_QUEUED_ACTION_CHAIN_LEN, MAX_REASON_LEN,
+    ROUTER_BUILD_VERSION,
 };
 
 use hyperion_core::{
@@ -866,9 +867,7 @@ impl HyperionRouter {
         let claim = storage::claim(&env, id).ok_or(HyperionError::ClaimNotFound)?;
         let client = token::Client::new(&env, &claim.token);
         match client.try_balance(&claim.recipient) {
-            Ok(Ok(_))
-                if client.address.executable() == Some(soroban_sdk::Executable::StellarAsset) =>
-            {
+            Ok(Ok(_)) if is_sac(&client) => {
                 if token::StellarAssetClient::new(&env, &claim.token).authorized(&claim.recipient) {
                     Ok(RecipientEligibility::Eligible)
                 } else {
@@ -888,6 +887,21 @@ impl HyperionRouter {
 
     pub fn get_action_payload(env: Env, id: u64) -> Result<QueuedAction, HyperionError> {
         storage::action_payload(&env, id).ok_or(HyperionError::TimelockNotQueued)
+    }
+
+    // One read-only response for local reconciliation: router build, stored schema and compatibility.
+    // Historical or future schemas, pending migrations and missing liability markers are unsupported.
+    // This view writes nothing, extends no TTL and publishes no event.
+    pub fn get_build_compatibility(env: Env) -> BuildCompatibility {
+        let schema_version = storage::schema_version(&env);
+        let compatible = schema_version == CURRENT_SCHEMA_VERSION
+            && !storage::migration_pending(&env)
+            && storage::liability_tracking(&env);
+        BuildCompatibility {
+            build_version: ROUTER_BUILD_VERSION,
+            schema_version,
+            compatible,
+        }
     }
 
     pub fn get_migration_status(env: Env) -> MigrationStatus {
@@ -1862,16 +1876,20 @@ fn attempt_payout(
 
 // V1 codes: 1 refused unchanged payout, 2 custody short, 3 token/accounting unavailable.
 fn payout_failure_reason(client: &token::Client, router: &Address, amount: i128) -> u32 {
-    match client.try_balance(router) {
-        Ok(Ok(balance)) if balance >= amount => 1,
-        Ok(Ok(balance)) if balance >= 0 => 2,
-        _ => 3,
+    match payout_balance(client, router) {
+        Ok(balance) if balance >= amount => 1,
+        Ok(_) => 2,
+        Err(_) => 3,
     }
 }
 
+#[inline(never)]
+fn is_sac(client: &token::Client) -> bool {
+    client.address.executable() == Some(soroban_sdk::Executable::StellarAsset)
+}
+
 fn is_missing_trustline(client: &token::Client, error: soroban_sdk::Error) -> bool {
-    error == soroban_sdk::Error::from_contract_error(13)
-        && client.address.executable() == Some(soroban_sdk::Executable::StellarAsset)
+    error == soroban_sdk::Error::from_contract_error(13) && is_sac(client)
 }
 
 // A built-in SAC reports contract error 13 for an absent account trustline.

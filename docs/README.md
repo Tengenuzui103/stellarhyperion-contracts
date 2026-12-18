@@ -46,6 +46,10 @@ divergence.
   separates unsettled claims from unexplained router and adapter balances, reports missing
   liability history or unreadable balances as unknown, and cannot move funds. See
   `claim-operations.md`.
+- `get_build_compatibility` is an additive read-only router view that reports the router build,
+  stored schema version and a single compatibility flag for local reconciliation. Historical or
+  future schemas, pending migrations, missing liability markers and uninitialized routers report
+  incompatible; the view modifies no storage, TTL or events.
 - Inbound routers reject zero and provider amounts outside the router's supported `i128`/`uint128`
   representable range before custody changes. The exact upper bounds retain normal payout and claim
   behavior. Active deployment remains Stellar Testnet outbound ITS/CCTP; EVM and other rail paths

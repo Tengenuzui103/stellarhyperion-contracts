@@ -36,6 +36,7 @@ method explain_outbound
 method flow_available
 method get_action_payload
 method get_adapter
+method get_build_compatibility
 method get_claim
 method get_claim_provenance
 method get_config

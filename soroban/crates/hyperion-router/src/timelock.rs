@@ -238,12 +238,10 @@ pub fn apply(env: &Env, action: &AdminAction) -> Result<(), HyperionError> {
     let parsed = action.parsed(env);
     #[cfg(target_family = "wasm")]
     let action = &parsed;
+    validate(action)?;
     let mut changed_config = false;
     match action {
         ParsedAction::SetFeeBps(bps) => {
-            if *bps > MAX_FEE_BPS {
-                return Err(HyperionError::FeeTooHigh);
-            }
             cfg.fee_bps = *bps;
             changed_config = true;
         }
@@ -270,12 +268,6 @@ pub fn apply(env: &Env, action: &AdminAction) -> Result<(), HyperionError> {
             crate::events::route_configured(env, *route, true);
         }
         ParsedAction::RegisterToken(token, decimals, limit) => {
-            if *limit < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
-            if *decimals > 38 {
-                return Err(HyperionError::InvalidDecimals);
-            }
             validate_token_behavior(env, token, *decimals)?;
             let token_cfg = TokenConfig {
                 decimals: *decimals,
@@ -286,31 +278,19 @@ pub fn apply(env: &Env, action: &AdminAction) -> Result<(), HyperionError> {
             crate::events::token_registered_encoded(env, token, encoded);
         }
         ParsedAction::RaiseTokenFlowLimit(token, limit) => {
-            if *limit < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
             let mut token_cfg = storage::token_config(env, token)?;
             token_cfg.flow_limit = *limit;
             let encoded = storage::set_token_config(env, token, &token_cfg);
             crate::events::token_registered_encoded(env, token, encoded);
         }
         ParsedAction::SetRouteFlowLimit(token, route, limit) => {
-            if *limit < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
             storage::set_route_flow_limit(env, token, *route, *limit);
         }
         ParsedAction::SetTimelockDelay(delay) => {
-            if *delay < MIN_TIMELOCK_DELAY || *delay > MAX_TIMELOCK_DELAY {
-                return Err(HyperionError::TimelockDelayOutOfRange);
-            }
             cfg.timelock_delay = *delay;
             changed_config = true;
         }
         ParsedAction::SetFlowWindow(window) => {
-            if *window == 0 {
-                return Err(HyperionError::InvalidWindow);
-            }
             cfg.flow_window_ledgers = *window;
             changed_config = true;
         }
@@ -341,24 +321,15 @@ pub fn apply(env: &Env, action: &AdminAction) -> Result<(), HyperionError> {
             }
         }
         ParsedAction::SetRouteConfig(route, route_cfg) => {
-            if route_cfg.max_single_transfer < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
             storage::set_route_config(env, *route, route_cfg);
         }
         ParsedAction::SetRouteMaxSingleTransfer(route, limit) => {
-            if *limit < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
             let route_cfg = RouteConfig {
                 max_single_transfer: *limit,
             };
             storage::set_route_config(env, *route, &route_cfg);
         }
         ParsedAction::SetDestinationFlowLimit(token, route, chain, limit) => {
-            if *limit < 0 {
-                return Err(HyperionError::InvalidLimit);
-            }
             storage::set_destination_flow_limit(env, token, *route, chain, *limit);
         }
     }

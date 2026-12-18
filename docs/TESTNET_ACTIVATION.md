@@ -389,6 +389,11 @@ mark use the target version; remaining legacy IDs use the current version. These
 are metadata, not proof that a missing record exists. This avoids an independently expiring
 schema sidecar and an unbounded map in instance storage.
 
+`get_build_compatibility` reports the router `build_version`, stored `schema_version` and a
+`compatible` flag in one read-only response for local reconciliation. It returns `compatible =
+true` only for the current schema with no pending migration and present liability tracking; it
+does not modify storage, TTL or events.
+
 After the ordinary reviewed WASM upgrade, queue and execute `BeginStorageMigration(3)` through
 the existing admin timelock. This captures fixed transfer/claim high-water marks and authorizes
 bounded work. `migrate_storage(admin, 3, max_steps)` accepts 1–32 steps only after that delayed
@@ -496,7 +501,7 @@ The actual deployable router WASM was loaded into Soroban host29.0.1 and measure
 | 1                    |                   735,323 |            1,304,496 |                   3 |                  447,307,920 |                1 |
 | 32                   |                 3,847,504 |            1,575,777 |                  34 |               14,313,853,440 |               32 |
 
-The router is initialized through its loaded WASM before measurement, so these resources cover upkeep of the supplied cold tombstones without charging the newly loaded code and instance TTL rent to upkeep. They are not a quoted network fee. The final artifact is 65,404 bytes. Reproduce with `HYPERION_MEASURE_ROUTER_WASM=$PWD/target/wasm32v1-none/release/hyperion_router.wasm cargo test -p hyperion-router discovery::measure_bounded_replay_upkeep_resources_and_exact_ttl -- --nocapture` from `soroban` after the strict repository build. CI runs this actual-WASM fixture and all 57 read-only host/CLI regressions, in addition to the complete unchanged application/security gates.
+The router is initialized through its loaded WASM before measurement, so these resources cover upkeep of the supplied cold tombstones without charging the newly loaded code and instance TTL rent to upkeep. They are not a quoted network fee. The final artifact is 65,485 bytes. Reproduce with `HYPERION_MEASURE_ROUTER_WASM=$PWD/target/wasm32v1-none/release/hyperion_router.wasm cargo test -p hyperion-router discovery::measure_bounded_replay_upkeep_resources_and_exact_ttl -- --nocapture` from `soroban` after the strict repository build. CI runs this actual-WASM fixture and all 57 read-only host/CLI regressions, in addition to the complete unchanged application/security gates.
 
 ### Versioned debit quotes, archival cleanup and upgrade rehearsal
 
