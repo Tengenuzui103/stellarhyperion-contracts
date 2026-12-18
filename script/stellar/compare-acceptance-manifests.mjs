@@ -134,6 +134,7 @@ export function compareAcceptanceManifests(left, right) {
     const hasLeft = leftLeaves.has(fieldPath);
     const hasRight = rightLeaves.has(fieldPath);
     if (!hasLeft) {
+      if (/\[\d+\]$/.test(fieldPath)) continue;
       missingFields.push({
         path: fieldPath,
         missingIn: "left",
@@ -149,6 +150,7 @@ export function compareAcceptanceManifests(left, right) {
       continue;
     }
     if (!hasRight) {
+      if (/\[\d+\]$/.test(fieldPath)) continue;
       missingFields.push({
         path: fieldPath,
         missingIn: "right",

@@ -3,6 +3,8 @@
 //! Compares a fixture using canonical Axelar chain naming against one using an accepted alias,
 //! asserting deterministic report normalization while ensuring a wrong environment remains an
 //! explicit mismatch.
+extern crate std;
+use std::{borrow::ToOwned, format};
 
 use core::fmt::Write as _;
 use hyperion_core::axelar::DestinationCapability;
