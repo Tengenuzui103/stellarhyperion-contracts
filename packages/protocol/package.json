@@ -38,6 +38,7 @@
     "release": "node scripts/release.mjs",
     "release:notes": "node scripts/release-notes.mjs",
     "verify:archive": "node scripts/verify-archive.mjs",
+    "verify:consumer": "node scripts/verify-consumer.mjs",
     "verify:exports": "node scripts/verify-exports.mjs",
     "typecheck": "node node_modules/typescript7/bin/tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

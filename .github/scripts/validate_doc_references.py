@@ -112,11 +112,19 @@ def _resolve_npm_package(prefix: str | None, context_window: str, doc_rel: str) 
             return "evm"
         if normalized.endswith("packages/protocol"):
             return "packages/protocol"
-    if re.search(r"\b(?:cd|from)\s+[`'\"]?(?:\.\./)*evm\b", context_window):
-        return "evm"
-    if re.search(r"\b(?:cd|from)\s+[`'\"]?(?:\.\./)*packages/protocol\b", context_window):
-        return "packages/protocol"
     if doc_rel == "packages/protocol/README.md":
+        return "packages/protocol"
+    directory_context = re.findall(
+        r"\b(?:cd|from)\s+[`'\"]?((?:\.\./)*(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+)",
+        context_window,
+    )
+    for directory in reversed(directory_context):
+        normalized = directory.rstrip("/")
+        if normalized.endswith("packages/protocol"):
+            return "packages/protocol"
+        if normalized.endswith("evm"):
+            return "evm"
+    if "packages/protocol" in context_window:
         return "packages/protocol"
     if "solhint" in context_window or "forge " in context_window:
         return "evm"
@@ -189,7 +197,7 @@ def validate_repo_docs(repo_root: Path) -> list[StaleReference]:
                 prefix = match.group("prefix")
                 script = match.group("script")
                 start = max(0, match.start() - 160)
-                end = min(len(segment), match.end() + 80)
+                end = match.end()
                 window = segment[start:end]
                 pkg = _resolve_npm_package(prefix, window, doc_rel)
                 available = evm_scripts if pkg == "evm" else protocol_scripts

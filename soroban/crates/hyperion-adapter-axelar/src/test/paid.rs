@@ -1,3 +1,6 @@
+extern crate std;
+use std::{borrow::ToOwned, format};
+
 use super::setup::{net_of, World, HUNDRED};
 use hyperion_core::{HyperionError, RouteKind};
 use hyperion_router::{Destination, OutboundRequest};
